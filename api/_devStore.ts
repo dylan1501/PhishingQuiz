@@ -1,13 +1,14 @@
 import { createHmac, pbkdf2Sync, randomBytes, timingSafeEqual } from "crypto";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { seedQuestions } from "../src/data.js";
-import { defaultAppearance, normalizeAppearance } from "../src/types.js";
+import { defaultAppearance, defaultIntroVideo, normalizeAppearance, normalizeIntroVideo } from "../src/types.js";
 import type {
   AnswerOption,
   Appearance,
   Attempt,
   AttemptAnswer,
   DifficultyLevel,
+  IntroVideo,
   Participant,
   QuizConfig,
   QuizQuestion,
@@ -58,6 +59,7 @@ type DevState = {
   recentQuestionSets: string[][];
   admin: DevAdmin | null;
   appearance: Appearance;
+  introVideo: IntroVideo;
 };
 
 const globalForDevStore = globalThis as typeof globalThis & {
@@ -95,6 +97,7 @@ function getState() {
       },
       admin: null,
       appearance: { ...defaultAppearance },
+      introVideo: { ...defaultIntroVideo },
     };
   }
   return globalForDevStore.phishingQuizDevStore;
@@ -342,6 +345,17 @@ export async function devSaveAppearance(input: Appearance) {
   const state = getState();
   state.appearance = normalizeAppearance(input);
   return state.appearance;
+}
+
+// normalize khi đọc: kho dữ liệu tạo trước khi có cài đặt này (giữ qua HMR) chưa có trường introVideo.
+export async function devGetIntroVideo() {
+  return normalizeIntroVideo(getState().introVideo);
+}
+
+export async function devSaveIntroVideo(input: IntroVideo) {
+  const state = getState();
+  state.introVideo = normalizeIntroVideo(input);
+  return state.introVideo;
 }
 
 export async function devGetActiveAnswerBreakdown() {

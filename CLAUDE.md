@@ -36,7 +36,7 @@ A phishing-awareness quiz. The frontend is a React 19 + Vite SPA, the API runs a
 - `vercel.json` rewrites `/api/(.*)` to `/api?path=$1`. `src/apiClient.ts` always calls `/api?path=<resource>/<id>/<action>`.
 - Responses have the shape `{ data }` or `{ error }`.
 - In dev, `localVercelApiPlugin` in `vite.config.ts` imports the same handler and adapts Node's req/res to a Vercel-like shape.
-- Only the `admin/*` routes check the admin cookie. `quiz-config` (GET and PUT), `participants`, `attempts`, `leaderboard` and `questions` require no authentication.
+- Only the `admin/*` routes check the admin cookie. `quiz-config` (GET and PUT), `participants`, `attempts`, `leaderboard` and `questions` require no authentication. `appearance` and `intro-video` are public GETs; they are written through `admin/appearance` and `admin/intro-video`.
 
 ### Two data layers that must stay in sync
 
@@ -107,11 +107,22 @@ When you change repository behaviour or add a route, implement it in both files 
 - Keep themes away from the red/green Phishing/An toàn answer colours.
 - To add a theme: add its ID to `SEASONAL_THEME_IDS`, add an entry to `SEASONAL_THEMES`, add a CSS block, and add a swatch class `.appearance-swatch-<id>`.
 
+### Home-page intro video (YouTube)
+
+- Admins set it on the dashboard (on/off, YouTube link, title). It is saved by `PUT admin/intro-video` and read publicly by `GET intro-video`.
+- `IntroVideo`, `defaultIntroVideo`, `normalizeIntroVideo` and `parseYoutubeUrl` live in `src/types.ts`. The default is enabled with `https://youtu.be/p33OcLkKNEo`, so a database without the setting still shows it.
+- The server rejects links `parseYoutubeUrl` can't read. Pages embed only the parsed 11-character video ID, through `youtube-nocookie.com`, never the raw link.
+- `useIntroVideoCorner` (`src/components/IntroVideo.tsx`) shows a thumbnail card fixed at the bottom-right of `/`. Clicking it opens the player in a lightbox; the YouTube iframe loads only then.
+  - Before painting, it measures the hero's content (text lines via `Range`, the video frame, the CTA, the header). It picks the widest card (240–400px) that keeps 16px clear of all of them.
+  - If no width fits, or the page scrolls, it shows an inline "Xem video giới thiệu" button next to the CTA instead.
+  - The measuring reads the hero's children by class (`h1`, `.hero-text`, `.hero-terminal`, `.hero-actions`). Update `collectContentRects` if the hero markup changes.
+- The × on the card hides it until reload (module-level state, no browser storage).
+
 ### Database notes
 
 - `prisma/schema.prisma` has no `url`; the connection URL is set in `prisma.config.ts`.
 - Enums are stored as lowercase database values. The app uses `"phishing" | "legitimate"` and converts with `toDbAnswer` / `fromDbAnswer`.
-- `AppSetting` (key/value JSON) stores site-wide settings that don't belong to the quiz. Currently only key `"appearance"` (seasonal theme + effects) uses it, so new settings of that kind need no migration.
+- `AppSetting` (key/value JSON) stores site-wide settings that don't belong to the quiz. Current keys: `"appearance"` (seasonal theme + effects) and `"introVideo"` (home-page YouTube video). New settings of that kind need no migration.
 - Some schema parts exist but nothing uses them:
   - the `QuestionHotspot` and `AuditLog` models (hotspots live in the HTML attributes instead)
   - the `randomizeQuestions`, `randomizeAnswers` and `requireExplanation` columns on `QuizSetting`

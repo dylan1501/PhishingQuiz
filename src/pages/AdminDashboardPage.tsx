@@ -2,17 +2,21 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { BarChart, LineChart, type ChartPoint } from "../components/charts";
 import {
   getRemoteAttempts,
+  getRemoteIntroVideo,
   getRemoteLeaderboard,
   getRemoteParticipants,
   getRemoteQuizConfig,
   getRemoteQuestions,
   saveAdminAppearance,
+  saveAdminIntroVideo,
   saveRemoteQuizConfig,
   type AnswerBreakdown,
   type LeaderboardEntry,
 } from "../apiClient";
 import { SEASONAL_THEMES, useAppearance } from "../appearance";
-import type { Appearance, Attempt, Participant, QuizConfig, QuizQuestion } from "../types";
+import { IntroVideoLightbox, PlayIcon, rememberIntroVideo, YoutubeThumbnail } from "../components/IntroVideo";
+import { INTRO_VIDEO_TITLE_MAX, INTRO_VIDEO_URL_MAX, parseYoutubeUrl } from "../types";
+import type { Appearance, Attempt, IntroVideo, Participant, QuizConfig, QuizQuestion } from "../types";
 
 type TimeGrouping = "hour" | "weekday";
 
@@ -151,6 +155,189 @@ function AppearanceSettingsCard() {
         )}
         {message && <span className="quiz-config-message">{message}</span>}
       </div>
+    </div>
+  );
+}
+
+// Video YouTube giới thiệu ở góc phải dưới trang chủ: bật/tắt, đổi link, đổi tiêu đề, xem thử trước khi lưu.
+function IntroVideoSettingsCard() {
+  const [saved, setSaved] = useState<IntroVideo | null>(null);
+  const [draft, setDraft] = useState<IntroVideo | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [previewing, setPreviewing] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getRemoteIntroVideo()
+      .then((value) => {
+        if (active) {
+          setSaved(value);
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setLoadError(error instanceof Error ? error.message : "Không tải được cài đặt video giới thiệu.");
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!saved) {
+    return (
+      <div className="content-card quiz-config-card intro-video-settings">
+        <div>
+          <p className="eyebrow">Video Giới Thiệu</p>
+          <h3>Video YouTube trên trang chủ</h3>
+          <p className="appearance-card-text">{loadError || "Đang tải cài đặt..."}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const current = draft ?? saved;
+  const parsed = parseYoutubeUrl(current.url);
+  const urlProblem = current.url.trim()
+    ? parsed
+      ? ""
+      : "Link chưa đúng định dạng YouTube (youtu.be/..., youtube.com/watch?v=..., /shorts/...)."
+    : current.enabled
+      ? "Cần nhập link YouTube để bật hiển thị."
+      : "";
+  const dirty =
+    draft !== null &&
+    (draft.enabled !== saved.enabled ||
+      draft.url.trim() !== saved.url ||
+      draft.title.replace(/\s+/g, " ").trim() !== saved.title);
+  const previewVideo = parsed
+    ? { ...parsed, title: current.title.replace(/\s+/g, " ").trim() || "Bấm để xem video" }
+    : null;
+
+  function updateDraft(next: IntroVideo) {
+    setDraft(next);
+    setMessage("");
+  }
+
+  async function saveIntroVideo() {
+    setSaving(true);
+    try {
+      const next = await saveAdminIntroVideo(current);
+      rememberIntroVideo(next);
+      setSaved(next);
+      setDraft(null);
+      setMessage(
+        next.enabled
+          ? "Đã lưu. Trang chủ đang hiện video giới thiệu ở góc phải dưới."
+          : "Đã lưu. Video giới thiệu đang ẩn khỏi trang chủ.",
+      );
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Không lưu được video giới thiệu.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="content-card quiz-config-card intro-video-settings">
+      <div>
+        <p className="eyebrow">Video Giới Thiệu</p>
+        <h3>Video YouTube trên trang chủ</h3>
+        <p className="appearance-card-text">
+          Hiện ảnh xem trước ở góc phải dưới trang chủ; người chơi bấm vào để xem video trong cửa sổ nổi. Khung tự chọn
+          cỡ vừa phần trống (rộng 240–400px) để không che tiêu đề, video và nút “Bắt đầu thử thách”. Màn hình không đủ
+          chỗ (điện thoại, cửa sổ nhỏ) sẽ hiện nút “Xem video giới thiệu” cạnh nút bắt đầu.
+        </p>
+      </div>
+      <div className="quiz-config-form intro-video-form">
+        <label className="admin-check-row config-toggle">
+          <input
+            type="checkbox"
+            checked={current.enabled}
+            onChange={(event) => updateDraft({ ...current, enabled: event.target.checked })}
+          />
+          <span>Hiện video giới thiệu trên trang chủ</span>
+        </label>
+        <label className="intro-video-field">
+          Link YouTube
+          <input
+            type="url"
+            inputMode="url"
+            placeholder="https://youtu.be/..."
+            maxLength={INTRO_VIDEO_URL_MAX}
+            value={current.url}
+            aria-invalid={urlProblem ? true : undefined}
+            onChange={(event) => updateDraft({ ...current, url: event.target.value })}
+          />
+        </label>
+        <label className="intro-video-field">
+          Tiêu đề hiển thị
+          <input
+            type="text"
+            placeholder="Hướng dẫn trải nghiệm"
+            maxLength={INTRO_VIDEO_TITLE_MAX}
+            value={current.title}
+            onChange={(event) => updateDraft({ ...current, title: event.target.value })}
+          />
+        </label>
+        {urlProblem && <span className="quiz-config-message quiz-config-warning">{urlProblem}</span>}
+        {previewVideo && (
+          <div className="intro-video-admin-preview">
+            <button
+              type="button"
+              className="intro-video-admin-thumb"
+              onClick={() => setPreviewing(true)}
+              aria-label="Xem thử video"
+            >
+              <YoutubeThumbnail videoId={previewVideo.videoId} />
+              <span className="intro-video-play" aria-hidden="true">
+                <PlayIcon />
+              </span>
+            </button>
+            <div className="intro-video-admin-meta">
+              <strong>{previewVideo.title}</strong>
+              <span>
+                Mã video {previewVideo.videoId}
+                {previewVideo.start > 0 &&
+                  ` · bắt đầu từ ${Math.floor(previewVideo.start / 60)}:${String(previewVideo.start % 60).padStart(2, "0")}`}
+              </span>
+              <button type="button" className="button button-small" onClick={() => setPreviewing(true)}>
+                Xem thử
+              </button>
+            </div>
+          </div>
+        )}
+        <div className="appearance-actions">
+          <button
+            type="button"
+            className="button button-primary"
+            disabled={!dirty || saving || Boolean(urlProblem)}
+            onClick={() => void saveIntroVideo()}
+          >
+            {saving ? "Đang lưu..." : "Lưu video giới thiệu"}
+          </button>
+          {dirty && (
+            <button
+              type="button"
+              className="button button-ghost"
+              disabled={saving}
+              onClick={() => {
+                setDraft(null);
+                setMessage("");
+              }}
+            >
+              Hoàn tác
+            </button>
+          )}
+        </div>
+        {dirty && !urlProblem && (
+          <span className="quiz-config-message quiz-config-warning">Có thay đổi chưa lưu — bấm Lưu để áp dụng.</span>
+        )}
+        {message && <span className="quiz-config-message">{message}</span>}
+      </div>
+      {previewing && previewVideo && <IntroVideoLightbox video={previewVideo} onClose={() => setPreviewing(false)} />}
     </div>
   );
 }
@@ -294,7 +481,7 @@ export function AdminDashboardPage() {
       <div className="admin-page-heading-sticky">
         <div>
           <p className="eyebrow">Bảng Điều Khiển</p>
-          <h2>Toàn cảnh hoạt động của Phishing Quiz</h2>
+          <h2>Toàn cảnh hoạt động của Thợ săn Phishing</h2>
         </div>
       </div>
       <div className="content-card admin-hero-card">
@@ -422,6 +609,7 @@ export function AdminDashboardPage() {
         </form>
       </div>
       <AppearanceSettingsCard />
+      <IntroVideoSettingsCard />
       <div className="dashboard-grid">
         <article className="content-card dashboard-metric-card">
           <span>Tổng lượt thi</span>

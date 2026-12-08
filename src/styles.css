@@ -6203,11 +6203,413 @@ textarea {
   flex: 1 1 auto;
 }
 
+/* Chưa có thay đổi / dữ liệu chưa hợp lệ: nút Lưu mờ đi để admin biết chưa bấm được. */
+.appearance-actions .button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .xmas-lights-animated .xmas-light::after,
   .snowfall-canvas,
   .xmas-lights,
   .season-note {
     animation: none;
+  }
+}
+
+/* ---------- Trang chủ: video YouTube giới thiệu ở góc phải dưới ----------
+   Bề rộng, lề phải/dưới do IntroVideo.tsx đo và gán inline để khung không chạm nội dung hero. */
+.intro-video-card {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 50;
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  box-shadow: 0 18px 44px rgba(2, 8, 20, 0.42);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+  /* "backwards": hết hiệu ứng thì trả transform lại cho :hover. */
+  animation: introVideoIn 560ms cubic-bezier(0.2, 0.8, 0.2, 1) 250ms backwards;
+}
+
+:root[data-theme="light"] .intro-video-card {
+  box-shadow: 0 18px 40px rgba(28, 64, 119, 0.2);
+}
+
+/* Bước đo trước khi hiện: dựng ẩn để lấy kích thước, người xem không thấy. */
+.intro-video-card-measuring {
+  visibility: hidden;
+}
+
+.intro-video-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 24px 54px rgba(2, 8, 20, 0.5);
+}
+
+:root[data-theme="light"] .intro-video-card:hover {
+  box-shadow: 0 24px 50px rgba(28, 64, 119, 0.28);
+}
+
+@keyframes introVideoIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+}
+
+.intro-video-card-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border-radius: 13px;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.intro-video-card-open:focus-visible,
+.intro-video-dismiss:focus-visible,
+.intro-video-admin-thumb:focus-visible,
+.intro-video-lightbox-close:focus-visible {
+  outline: 3px solid #67a9ff;
+  outline-offset: 2px;
+}
+
+.intro-video-thumb,
+.intro-video-admin-thumb,
+.intro-video-inline-thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: #0a1330;
+}
+
+.intro-video-thumb {
+  border-radius: 13px;
+}
+
+.intro-video-thumb img,
+.intro-video-admin-thumb img,
+.intro-video-inline-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 400ms ease;
+}
+
+.intro-video-card-open:hover .intro-video-thumb img,
+.intro-video-admin-thumb:hover img {
+  transform: scale(1.04);
+}
+
+/* Nút play trung tính (không dùng đỏ/xanh lá để khỏi lẫn với màu đáp án Phishing/An toàn). */
+.intro-video-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: clamp(42px, 16%, 60px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: auto;
+  border-radius: 50%;
+  background: rgba(6, 14, 30, 0.62);
+  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: transform 180ms ease, background 180ms ease;
+}
+
+.intro-video-play svg {
+  width: 42%;
+  height: 42%;
+  margin-left: 8%;
+  fill: #fff;
+}
+
+.intro-video-card-open:hover .intro-video-play,
+.intro-video-admin-thumb:hover .intro-video-play,
+.intro-video-inline:hover .intro-video-play {
+  transform: scale(1.08);
+  background: linear-gradient(135deg, #2c69b0, #67a9ff);
+}
+
+.intro-video-caption {
+  display: grid;
+  gap: 2px;
+  padding: 8px 8px 3px;
+}
+
+.intro-video-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #67a9ff;
+}
+
+:root[data-theme="light"] .intro-video-kicker {
+  color: #1f5a9c;
+}
+
+.intro-video-title {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.intro-video-dismiss {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(6, 14, 30, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  font-size: 1.15rem;
+  line-height: 1;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: background 160ms ease;
+}
+
+.intro-video-dismiss:hover {
+  background: rgba(6, 14, 30, 0.85);
+}
+
+/* Màn hình không đủ chỗ ở góc: nút nhỏ có ảnh xem trước, nằm cạnh (hoặc dưới) nút Bắt đầu. */
+.intro-video-inline {
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.38rem 1.1rem 0.38rem 0.38rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+:root[data-theme="light"] .intro-video-inline {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.intro-video-inline-thumb {
+  flex: none;
+  width: 62px;
+  border-radius: 999px;
+}
+
+.intro-video-inline-thumb .intro-video-play {
+  width: 24px;
+  border-width: 1px;
+}
+
+/* Điện thoại thấp: nút gọn hơn để trang chủ vẫn vừa một màn hình. */
+@media (max-height: 600px) {
+  .intro-video-inline {
+    padding-block: 0.25rem;
+  }
+
+  .intro-video-inline-thumb {
+    width: 52px;
+  }
+}
+
+/* Cửa sổ phát video. */
+.intro-video-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(3, 8, 20, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: introVideoFade 200ms ease both;
+}
+
+@keyframes introVideoFade {
+  from {
+    opacity: 0;
+  }
+}
+
+.intro-video-lightbox-panel {
+  display: grid;
+  gap: 0.7rem;
+  /* Vừa cả bề ngang lẫn chiều cao màn hình (chừa chỗ cho dòng tiêu đề phía trên). */
+  width: min(1000px, 100%, calc((100vh - 7rem) * 16 / 9));
+  width: min(1000px, 100%, calc((100dvh - 7rem) * 16 / 9));
+}
+
+.intro-video-lightbox-head {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  color: #f4f7ff;
+}
+
+.intro-video-lightbox-heading {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.intro-video-lightbox .intro-video-kicker {
+  color: #9cc8ff;
+}
+
+.intro-video-lightbox-heading strong {
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.intro-video-youtube-link {
+  flex: none;
+  color: #9cc8ff;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.intro-video-youtube-link:hover {
+  text-decoration: underline;
+}
+
+.intro-video-lightbox-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.intro-video-lightbox-close:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.intro-video-player {
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  background: #000;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+
+.intro-video-player iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Admin › Tổng quan: thẻ cài đặt video giới thiệu. */
+.intro-video-field {
+  display: grid;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.intro-video-form .intro-video-field input {
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.intro-video-form .intro-video-field input[aria-invalid="true"] {
+  border-color: rgba(246, 210, 122, 0.7);
+}
+
+.intro-video-admin-preview {
+  display: grid;
+  grid-template-columns: minmax(120px, 168px) minmax(0, 1fr);
+  gap: 0.8rem;
+  align-items: center;
+}
+
+.intro-video-admin-thumb {
+  width: 100%;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.intro-video-admin-meta {
+  display: grid;
+  justify-items: start;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.intro-video-admin-meta strong {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.intro-video-admin-meta span {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+@media (max-width: 520px) {
+  .intro-video-admin-preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-video-card,
+  .intro-video-lightbox {
+    animation: none;
+  }
+
+  .intro-video-card,
+  .intro-video-thumb img,
+  .intro-video-admin-thumb img,
+  .intro-video-play {
+    transition: none;
+  }
+
+  .intro-video-card:hover,
+  .intro-video-card-open:hover .intro-video-thumb img,
+  .intro-video-admin-thumb:hover img {
+    transform: none;
   }
 }
