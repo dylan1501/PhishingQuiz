@@ -78,7 +78,7 @@ function Layout() {
         <div className="top-sticky">
           <header className="site-header">
             <NavLink to="/" className="brand">
-              Phishing Quiz
+              Thợ săn Phishing
             </NavLink>
             <div className="header-actions">
               {!adminView && !hideSiteNav && (

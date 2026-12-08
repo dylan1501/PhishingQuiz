@@ -294,7 +294,7 @@ export function AdminDashboardPage() {
       <div className="admin-page-heading-sticky">
         <div>
           <p className="eyebrow">Bảng Điều Khiển</p>
-          <h2>Toàn cảnh hoạt động của Phishing Quiz</h2>
+          <h2>Toàn cảnh hoạt động của Thợ săn Phishing</h2>
         </div>
       </div>
       <div className="content-card admin-hero-card">
