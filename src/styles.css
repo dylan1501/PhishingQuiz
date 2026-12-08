@@ -5354,15 +5354,12 @@ textarea {
   color: #9a6b00;
 }
 
-/* Màn hình thấp (laptop 14" ~1280x720, 1536x864): thu gọn hero để trang chủ vừa một màn. */
+/* Màn hình thấp (laptop 14" ~1280x720, 1536x864): thu gọn chữ của hero. Cỡ video không đặt ở đây nữa
+   mà tự co theo chiều cao còn trống (xem khối .app-shell-home bên dưới). */
 @media (max-height: 820px) {
   .hero-intro {
     gap: 0.55rem;
     padding-top: 0.5rem;
-  }
-
-  .hero-intro .hero-video-frame {
-    width: min(100%, 600px);
   }
 
   .hero.hero-intro h1 {
@@ -5380,12 +5377,8 @@ textarea {
   }
 }
 
-/* Laptop 14" cao 720–780px: thu thêm một nấc để không phải cuộn. */
+/* Laptop 14" cao 720–780px: thu chữ thêm một nấc. */
 @media (max-height: 790px) {
-  .hero-intro .hero-video-frame {
-    width: min(100%, 520px);
-  }
-
   .hero.hero-intro h1 {
     font-size: clamp(1.6rem, 2.9vw, 2.3rem);
   }
@@ -5397,6 +5390,46 @@ textarea {
   .page-shell {
     padding-top: 0.5rem;
   }
+}
+
+/* Trang chủ vừa đúng một màn hình ở MỌI chiều cao (thay cho các nấc thu nhỏ video cố định trước đây,
+   vốn để lọt những chiều cao nằm giữa các nấc): khung app cao đúng 100dvh, hero lấp phần còn lại dưới
+   header, và hàng chứa video chỉ nhận phần chiều cao còn trống — các dòng chữ và nút giữ nguyên kích
+   thước — nên nút "Bắt đầu thử thách" luôn nằm trong màn hình, kể cả khi có thêm lời nhắc mùa lễ. */
+.app-shell-home {
+  height: 100vh;
+  height: 100dvh;
+}
+
+.app-shell-home .page-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.app-shell-home .hero.hero-intro {
+  --hero-video-ratio: 1808 / 722;
+  flex: 1 1 auto;
+  min-height: 0;
+  /* Hàng video: tối đa 353px (cỡ gốc 880px) và không rộng quá bề ngang hero; tối thiểu 96px để
+     màn hình quá thấp thì cuộn chứ không mất hẳn video. Các hàng sau (chữ, nút) cao theo nội dung. */
+  grid-template-rows: minmax(96px, min(353px, calc((100vw - 2rem) / (var(--hero-video-ratio)))));
+  grid-auto-rows: auto;
+  /* "safe": nếu vẫn không đủ chỗ thì tràn xuống dưới (cuộn được) thay vì tràn lên mất phần đầu. */
+  align-content: center;
+  align-content: safe center;
+}
+
+.app-shell-home .hero-intro .hero-video-frame {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: var(--hero-video-ratio);
+}
+
+.app-shell-home .hero-intro .hero-video {
+  height: 100%;
+  object-fit: cover;
 }
 
 /* Nav trên header dùng chung hệ font với wordmark và màn kết quả. */

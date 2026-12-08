@@ -54,6 +54,8 @@ function Layout() {
   const quizTakingView = location.pathname.startsWith("/quiz/questions");
   // Trang ngân hàng câu hỏi có bảng rộng → dùng toàn bộ chiều rộng màn hình.
   const wideView = location.pathname.startsWith("/admin/questions");
+  // Trang chủ phải vừa một màn hình để thấy nút "Bắt đầu thử thách" mà không cần cuộn.
+  const homeView = location.pathname === "/";
   const [themeMode, setThemeMode] = useState<ThemeMode>("light");
   const { appearance } = useAppearance();
   const christmas = appearance.theme === "christmas";
@@ -66,7 +68,11 @@ function Layout() {
   const showAdminNav = adminView && !["/admin", "/admin/login"].includes(location.pathname);
 
   return (
-    <div className={`app-shell ${quizTakingView ? "quiz-taking-shell" : ""} ${wideView ? "app-shell-wide" : ""}`}>
+    <div
+      className={`app-shell ${quizTakingView ? "quiz-taking-shell" : ""} ${wideView ? "app-shell-wide" : ""} ${
+        homeView ? "app-shell-home" : ""
+      }`}
+    >
       {christmas && appearance.effects && <Snowfall tone={themeMode} />}
       {!quizTakingView && (
         <div className="top-sticky">
