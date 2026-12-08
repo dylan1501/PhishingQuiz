@@ -5872,3 +5872,309 @@ textarea {
   font-size: 0.88rem;
   text-align: center;
 }
+
+/* =====================================================================
+   Chủ đề theo mùa: Giáng sinh — :root[data-season="christmas"] (bật ở Admin › Tổng quan).
+   Chỉ trang trí nền, header, logo, trang chủ và thêm hiệu ứng. Cố ý KHÔNG đổi màu nút Phishing (đỏ) /
+   An toàn (xanh lá) trong bài thi để màu lễ hội không làm lẫn ý nghĩa đáp án.
+   ===================================================================== */
+:root[data-season="christmas"] {
+  --xmas-wire: rgba(150, 196, 160, 0.55);
+  --xmas-socket: #2a3b30;
+  background:
+    radial-gradient(ellipse at 12% -8%, rgba(226, 59, 78, 0.24), transparent 42%),
+    radial-gradient(ellipse at 88% -8%, rgba(47, 174, 107, 0.2), transparent 42%),
+    radial-gradient(circle at 50% 115%, rgba(244, 192, 78, 0.1), transparent 45%),
+    linear-gradient(180deg, #06111f 0%, #0b1d33 55%, #07111c 100%);
+}
+
+:root[data-season="christmas"][data-theme="light"] {
+  --xmas-wire: rgba(32, 78, 50, 0.75);
+  --xmas-socket: #24402e;
+  background:
+    radial-gradient(ellipse at 8% -10%, rgba(214, 40, 57, 0.16), transparent 40%),
+    radial-gradient(ellipse at 92% 108%, rgba(31, 148, 97, 0.18), transparent 42%),
+    radial-gradient(circle at 70% 20%, rgba(244, 192, 78, 0.12), transparent 30%),
+    linear-gradient(180deg, #eef4fb 0%, #e1ebf7 55%, #edf3fa 100%);
+}
+
+@keyframes seasonFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Canvas tuyết nằm dưới mọi nội dung (z-index âm, trên nền :root) nên không che câu hỏi/nút. */
+.snowfall-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  animation: seasonFadeIn 1.2s ease both;
+}
+
+/* Header nổi trên thanh admin để bóng đèn treo xuống không bị thanh admin (cũng có backdrop-filter) che. */
+:root[data-season="christmas"] .site-header {
+  position: relative;
+  z-index: 1;
+}
+
+.xmas-lights {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -14px;
+  height: 26px;
+  display: flex;
+  pointer-events: none;
+  animation: seasonFadeIn 900ms ease both;
+}
+
+.xmas-light {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  color: var(--bulb);
+}
+
+/* Đoạn dây võng: chỉ có viền dưới + bo góc nên thành đường cong; các ô nối liền thành một dây dài. */
+.xmas-light::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 9px;
+  border-bottom: 2px solid var(--xmas-wire);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+
+/* Bóng đèn treo ở điểm thấp nhất của đoạn dây; viền trên tối màu là đui đèn. */
+.xmas-light::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  width: 8px;
+  height: 13px;
+  translate: -50% 0;
+  border-top: 3px solid var(--xmas-socket);
+  border-radius: 40% 40% 50% 50% / 30% 30% 70% 70%;
+  background: currentColor;
+  box-shadow: 0 0 10px 1px currentColor;
+}
+
+.xmas-light:nth-child(4n + 1) {
+  --bulb: #ff4d5e;
+}
+
+.xmas-light:nth-child(4n + 2) {
+  --bulb: #ffcf5c;
+}
+
+.xmas-light:nth-child(4n + 3) {
+  --bulb: #3ddc84;
+}
+
+.xmas-light:nth-child(4n + 4) {
+  --bulb: #5ab0ff;
+}
+
+/* Chỉ animate opacity (chạy trên compositor) để 36 bóng nhấp nháy không tốn paint. */
+.xmas-lights-animated .xmas-light::after {
+  animation: xmasTwinkle 2.6s ease-in-out infinite;
+}
+
+.xmas-lights-animated .xmas-light:nth-child(2n)::after {
+  animation-delay: -1.3s;
+}
+
+.xmas-lights-animated .xmas-light:nth-child(3n)::after {
+  animation-duration: 3.4s;
+  animation-delay: -0.7s;
+}
+
+.xmas-lights-animated .xmas-light:nth-child(5n)::after {
+  animation-duration: 1.9s;
+}
+
+@keyframes xmasTwinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* Màn hẹp: bớt bóng cho thưa (ẩn theo nhịp 3 để vẫn đủ 4 màu). */
+@media (max-width: 760px) {
+  .xmas-light:nth-child(3n) {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .xmas-light:nth-child(3n + 2) {
+    display: none;
+  }
+}
+
+/* Mũ Noel đội lệch trên chữ P của logo: viền trắng đè lên đỉnh chữ để trông như "đội" thật,
+   không đặt cao hơn vì header ghim sát mép trên màn hình sẽ cắt mất chóp mũ. */
+:root[data-season="christmas"] .brand {
+  position: relative;
+  display: inline-block;
+}
+
+:root[data-season="christmas"] .brand::before {
+  content: "";
+  position: absolute;
+  left: -0.3em;
+  top: -0.27em;
+  width: 1em;
+  height: 0.78em;
+  transform: rotate(-14deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 50'%3E%3Cpath d='M10 38C12 20 24 6 40 6c12 0 20 9 20 22-1 4-4 8-8 10z' fill='%23d62839'/%3E%3Cpath d='M40 6c12 0 20 9 20 22-3-4-7-6-10-5 2-7-2-14-10-17z' fill='%23a3172a' opacity='.55'/%3E%3Crect x='4' y='34' width='52' height='13' rx='6.5' fill='%23f5f8fc'/%3E%3Ccircle cx='59' cy='31' r='5.5' fill='%23f5f8fc'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.18));
+  pointer-events: none;
+}
+
+/* Trang chủ: lời nhắc lừa đảo mùa lễ + nút bắt đầu màu đỏ Noel (ngoài bài thi nên không lẫn với nút Phishing). */
+.season-note {
+  max-width: 52ch;
+  margin: 0.15rem auto 0;
+  padding: 0.6rem 1rem;
+  border-radius: 14px;
+  border: 1px dashed rgba(226, 59, 78, 0.5);
+  background: rgba(226, 59, 78, 0.08);
+  color: var(--ink);
+  font-size: 0.93rem;
+  line-height: 1.5;
+  animation: seasonFadeIn 900ms ease both;
+}
+
+:root[data-season="christmas"] .hero-cta {
+  background: linear-gradient(135deg, #b81f33, #e8475a);
+  box-shadow:
+    0 12px 28px rgba(200, 40, 60, 0.32),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+/* Admin › Tổng quan: thẻ chọn chủ đề. */
+.appearance-card-text {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.appearance-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.appearance-option {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  padding: 0.55rem;
+  border-radius: 16px;
+  text-align: left;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.appearance-option:hover {
+  transform: translateY(-1px);
+  border-color: rgba(103, 169, 255, 0.5);
+}
+
+.appearance-option-active {
+  border-color: #67a9ff;
+  box-shadow: 0 0 0 3px rgba(103, 169, 255, 0.22);
+}
+
+:root[data-theme="light"] .appearance-option {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.appearance-option strong {
+  font-size: 0.98rem;
+}
+
+.appearance-option-text {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.appearance-swatch {
+  position: relative;
+  display: block;
+  height: 62px;
+  overflow: hidden;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+}
+
+.appearance-swatch-none {
+  background:
+    radial-gradient(circle at 18% 20%, rgba(52, 126, 214, 0.4), transparent 45%),
+    radial-gradient(circle at 85% 90%, rgba(91, 214, 146, 0.35), transparent 40%),
+    linear-gradient(180deg, #f7fbff, #dcebff);
+}
+
+.appearance-swatch-christmas {
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.95) 0 1.2px, transparent 1.8px) 3px 20px / 17px 15px,
+    radial-gradient(circle, rgba(255, 255, 255, 0.7) 0 1px, transparent 1.6px) 11px 28px / 23px 19px,
+    radial-gradient(ellipse at 10% 0%, rgba(226, 59, 78, 0.55), transparent 55%),
+    radial-gradient(ellipse at 90% 0%, rgba(47, 174, 107, 0.5), transparent 55%),
+    linear-gradient(180deg, #0b1d33, #13284a);
+}
+
+/* Dây đèn thu nhỏ trong ô xem trước. */
+.appearance-swatch-christmas::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 5px;
+  height: 10px;
+  background:
+    radial-gradient(circle, #ff4d5e 0 2.5px, transparent 3px) 0 50% / 40px 10px repeat-x,
+    radial-gradient(circle, #ffcf5c 0 2.5px, transparent 3px) 10px 50% / 40px 10px repeat-x,
+    radial-gradient(circle, #3ddc84 0 2.5px, transparent 3px) 20px 50% / 40px 10px repeat-x,
+    radial-gradient(circle, #5ab0ff 0 2.5px, transparent 3px) 30px 50% / 40px 10px repeat-x;
+}
+
+.appearance-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.appearance-actions .button {
+  flex: 1 1 auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-lights-animated .xmas-light::after,
+  .snowfall-canvas,
+  .xmas-lights,
+  .season-note {
+    animation: none;
+  }
+}

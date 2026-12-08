@@ -1,8 +1,10 @@
 import { AnswerOption as DbAnswerOption, Prisma } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { seedQuestions } from "../src/data.js";
+import { normalizeAppearance } from "../src/types.js";
 import type {
   AnswerOption as ClientAnswerOption,
+  Appearance,
   Attempt,
   Participant,
   QuizConfig,
@@ -435,6 +437,24 @@ export async function saveQuizConfig(
     },
   });
   return serializeQuizConfig(setting);
+}
+
+// Giao diện là cài đặt toàn site (không riêng bài thi) nên lưu ở bảng key/value app_settings.
+const appearanceSettingKey = "appearance";
+
+export async function getAppearance(): Promise<Appearance> {
+  const setting = await getPrisma().appSetting.findUnique({ where: { key: appearanceSettingKey } });
+  return normalizeAppearance(setting?.value);
+}
+
+export async function saveAppearance(input: Appearance): Promise<Appearance> {
+  const value = normalizeAppearance(input);
+  await getPrisma().appSetting.upsert({
+    where: { key: appearanceSettingKey },
+    update: { value },
+    create: { key: appearanceSettingKey, value },
+  });
+  return value;
 }
 
 /** Bao nhiêu câu Phishing / An toàn trong ngân hàng đang bật — dùng để cảnh báo trên dashboard. */

@@ -6,11 +6,13 @@ import {
   getRemoteParticipants,
   getRemoteQuizConfig,
   getRemoteQuestions,
+  saveAdminAppearance,
   saveRemoteQuizConfig,
   type AnswerBreakdown,
   type LeaderboardEntry,
 } from "../apiClient";
-import type { Attempt, Participant, QuizConfig, QuizQuestion } from "../types";
+import { SEASONAL_THEMES, useAppearance } from "../appearance";
+import type { Appearance, Attempt, Participant, QuizConfig, QuizQuestion } from "../types";
 
 type TimeGrouping = "hour" | "weekday";
 
@@ -49,6 +51,108 @@ function groupAttemptsByScore(attempts: Attempt[]): ChartPoint[] {
   return counts
     .map((value, score) => ({ label: String(score), detail: `${score} điểm`, value }))
     .slice(firstScore);
+}
+
+// Chọn chủ đề là xem trước ngay trên màn hình admin; chỉ khi bấm Lưu mới áp dụng cho mọi người chơi.
+function AppearanceSettingsCard() {
+  const { savedAppearance, previewAppearance, setSavedAppearance } = useAppearance();
+  const [draft, setDraft] = useState<Appearance | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const current = draft ?? savedAppearance;
+  const dirty =
+    draft !== null && (draft.theme !== savedAppearance.theme || draft.effects !== savedAppearance.effects);
+
+  // Rời trang khi chưa lưu thì bỏ bản xem trước, quay về giao diện đã lưu.
+  useEffect(() => () => previewAppearance(null), [previewAppearance]);
+
+  function updateDraft(next: Appearance) {
+    setDraft(next);
+    previewAppearance(next);
+    setMessage("");
+  }
+
+  function discardDraft() {
+    setDraft(null);
+    previewAppearance(null);
+    setMessage("");
+  }
+
+  async function saveAppearance() {
+    setSaving(true);
+    try {
+      const saved = await saveAdminAppearance(current);
+      setSavedAppearance(saved);
+      setDraft(null);
+      previewAppearance(null);
+      const label = SEASONAL_THEMES.find((theme) => theme.id === saved.theme)?.label ?? saved.theme;
+      setMessage(`Đã áp dụng giao diện “${label}” cho mọi người chơi (hiệu ứng động: ${saved.effects ? "bật" : "tắt"}).`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Không lưu được giao diện.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="content-card quiz-config-card appearance-card">
+      <div>
+        <p className="eyebrow">Giao Diện & Hiệu Ứng</p>
+        <h3>Chủ đề theo mùa lễ hội</h3>
+        <p className="appearance-card-text">
+          Áp dụng cho trang chủ, màn làm bài và bảng xếp hạng. Chọn một chủ đề để xem trước ngay trên màn hình này, bấm
+          Lưu để áp dụng cho mọi người chơi. Màn hình đang mở sẵn sẽ đổi sau khi tải lại trang.
+        </p>
+      </div>
+      <div className="quiz-config-form appearance-form">
+        <div className="appearance-options" role="radiogroup" aria-label="Chủ đề giao diện">
+          {SEASONAL_THEMES.map((theme) => (
+            <button
+              key={theme.id}
+              type="button"
+              role="radio"
+              aria-checked={current.theme === theme.id}
+              className={`appearance-option ${current.theme === theme.id ? "appearance-option-active" : ""}`}
+              onClick={() => updateDraft({ ...current, theme: theme.id })}
+            >
+              <span className={`appearance-swatch appearance-swatch-${theme.id}`} aria-hidden="true" />
+              <strong>{theme.label}</strong>
+              <span className="appearance-option-text">{theme.description}</span>
+            </button>
+          ))}
+        </div>
+        <label className="admin-check-row config-toggle">
+          <input
+            type="checkbox"
+            checked={current.effects}
+            onChange={(event) => updateDraft({ ...current, effects: event.target.checked })}
+          />
+          <span>Hiệu ứng động (tuyết rơi, đèn nhấp nháy)</span>
+        </label>
+        <div className="appearance-actions">
+          <button
+            type="button"
+            className="button button-primary"
+            disabled={!dirty || saving}
+            onClick={() => void saveAppearance()}
+          >
+            {saving ? "Đang lưu..." : "Lưu giao diện"}
+          </button>
+          {dirty && (
+            <button type="button" className="button button-ghost" disabled={saving} onClick={discardDraft}>
+              Hoàn tác
+            </button>
+          )}
+        </div>
+        {dirty && (
+          <span className="quiz-config-message quiz-config-warning">
+            Đang xem trước trên màn hình của bạn — người chơi chưa thấy thay đổi cho tới khi bấm Lưu.
+          </span>
+        )}
+        {message && <span className="quiz-config-message">{message}</span>}
+      </div>
+    </div>
+  );
 }
 
 export function AdminDashboardPage() {
@@ -317,6 +421,7 @@ export function AdminDashboardPage() {
           {configMessage && <span className="quiz-config-message">{configMessage}</span>}
         </form>
       </div>
+      <AppearanceSettingsCard />
       <div className="dashboard-grid">
         <article className="content-card dashboard-metric-card">
           <span>Tổng lượt thi</span>
