@@ -11,8 +11,10 @@ import { ParticipantPage } from "./pages/ParticipantPage";
 import { QuizPage } from "./pages/QuizPage";
 import { ResultPage } from "./pages/ResultPage";
 import { getRemoteAdminStatus } from "./apiClient";
+import { AppearanceProvider, useAppearance } from "./appearance";
 import { AdminNav } from "./components/AdminNav";
 import { LoadingScreen } from "./components/LoadingScreen";
+import { ChristmasLights, Snowfall } from "./components/SeasonalDecor";
 
 type ThemeMode = "dark" | "light";
 
@@ -52,7 +54,11 @@ function Layout() {
   const quizTakingView = location.pathname.startsWith("/quiz/questions");
   // Trang ngân hàng câu hỏi có bảng rộng → dùng toàn bộ chiều rộng màn hình.
   const wideView = location.pathname.startsWith("/admin/questions");
+  // Trang chủ phải vừa một màn hình để thấy nút "Bắt đầu thử thách" mà không cần cuộn.
+  const homeView = location.pathname === "/";
   const [themeMode, setThemeMode] = useState<ThemeMode>("light");
+  const { appearance } = useAppearance();
+  const christmas = appearance.theme === "christmas";
 
   useEffect(() => {
     document.documentElement.dataset.theme = themeMode;
@@ -62,7 +68,12 @@ function Layout() {
   const showAdminNav = adminView && !["/admin", "/admin/login"].includes(location.pathname);
 
   return (
-    <div className={`app-shell ${quizTakingView ? "quiz-taking-shell" : ""} ${wideView ? "app-shell-wide" : ""}`}>
+    <div
+      className={`app-shell ${quizTakingView ? "quiz-taking-shell" : ""} ${wideView ? "app-shell-wide" : ""} ${
+        homeView ? "app-shell-home" : ""
+      }`}
+    >
+      {christmas && appearance.effects && <Snowfall tone={themeMode} />}
       {!quizTakingView && (
         <div className="top-sticky">
           <header className="site-header">
@@ -90,6 +101,7 @@ function Layout() {
                 </span>
               </button>
             </div>
+            {christmas && <ChristmasLights animated={appearance.effects} />}
           </header>
           {showAdminNav && (
             <div className="admin-nav-layer">
@@ -148,5 +160,9 @@ function AdminRoute({ children }: { children: React.ReactElement }) {
 }
 
 export default function App() {
-  return <Layout />;
+  return (
+    <AppearanceProvider>
+      <Layout />
+    </AppearanceProvider>
+  );
 }

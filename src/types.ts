@@ -77,6 +77,29 @@ export interface QuizConfig {
   updatedAt: string;
 }
 
+/** Chủ đề giao diện theo mùa lễ hội; "none" = giao diện mặc định. */
+export const SEASONAL_THEME_IDS = ["none", "christmas"] as const;
+export type SeasonalThemeId = (typeof SEASONAL_THEME_IDS)[number];
+
+/** Cài đặt giao diện toàn site do admin chọn (lưu ở app_settings, key "appearance"). */
+export type Appearance = {
+  theme: SeasonalThemeId;
+  /** Bật hiệu ứng động của chủ đề: tuyết rơi, đèn nhấp nháy. */
+  effects: boolean;
+};
+
+export const defaultAppearance: Appearance = { theme: "none", effects: true };
+
+/** Đọc giá trị bất kỳ (JSON trong DB, body request) thành Appearance hợp lệ, thiếu/sai thì dùng mặc định. */
+export function normalizeAppearance(value: unknown): Appearance {
+  const input = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  const theme = SEASONAL_THEME_IDS.find((id) => id === input.theme) ?? defaultAppearance.theme;
+  return {
+    theme,
+    effects: typeof input.effects === "boolean" ? input.effects : defaultAppearance.effects,
+  };
+}
+
 /** Dữ liệu trả về khi khởi tạo hoặc tải một phiên làm bài. */
 export interface QuizSessionPayload {
   session: QuizSession;

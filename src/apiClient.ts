@@ -1,5 +1,6 @@
 import type {
   AnswerOption,
+  Appearance,
   Attempt,
   AttemptAnswer,
   Participant,
@@ -211,6 +212,17 @@ export function saveRemoteQuizConfig(
       requireParticipantInfo,
       requireTeamSelection,
     }),
+  });
+}
+
+export function getRemoteAppearance() {
+  return requestApi<Appearance>("appearance");
+}
+
+export function saveAdminAppearance(appearance: Appearance) {
+  return requestApi<Appearance>("admin/appearance", {
+    method: "PUT",
+    body: JSON.stringify(appearance),
   });
 }
 

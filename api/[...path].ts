@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import type { AnswerOption, QuizSessionPayload } from "../src/types.js";
+import { normalizeAppearance, SEASONAL_THEME_IDS } from "../src/types.js";
 import {
   clearAdminCookie,
   getAdminStatus,
@@ -18,6 +19,7 @@ import {
   devFinishQuizSession,
   devGetActiveAnswerBreakdown,
   devGetAdminStatus,
+  devGetAppearance,
   devGetAttemptById,
   devGetLeaderboard,
   devGetQuizConfig,
@@ -27,6 +29,7 @@ import {
   devListQuestions,
   devLoginAdmin,
   devRequireAdmin,
+  devSaveAppearance,
   devSaveQuizConfig,
   devSaveSessionAnswer,
   devSetupAdmin,
@@ -48,6 +51,7 @@ import {
   expireStaleSessions,
   finishQuizSession,
   getActiveAnswerBreakdown,
+  getAppearance,
   getAttemptById,
   getLeaderboard,
   getQuizConfig,
@@ -55,6 +59,7 @@ import {
   listAttempts,
   listParticipants,
   listQuestions,
+  saveAppearance,
   saveSessionAnswer,
   saveQuizConfig,
   startQuizForParticipant,
@@ -430,6 +435,26 @@ export default async function handler(request: VercelRequest, response: VercelRe
         return;
       }
 
+      if (resourceId === "appearance") {
+        if (!requireMethod(request, response, "PUT")) {
+          return;
+        }
+        const body = readBody<{ theme?: unknown; effects?: unknown }>(request);
+        if (!SEASONAL_THEME_IDS.some((id) => id === body.theme)) {
+          sendError(response, 400, "Chủ đề giao diện không hợp lệ.");
+          return;
+        }
+        const appearance = normalizeAppearance(body);
+        sendOk(
+          response,
+          await withDevFallback(
+            () => saveAppearance(appearance),
+            () => devSaveAppearance(appearance),
+          ),
+        );
+        return;
+      }
+
       if (resourceId === "attempts" && request.method === "DELETE") {
         sendOk(
           response,
@@ -451,6 +476,21 @@ export default async function handler(request: VercelRequest, response: VercelRe
       request.method === "GET" && (resource === "attempts" || resource === "leaderboard" || resource === "participants");
     if (isListRoute) {
       await sweepStaleSessions();
+    }
+
+    // Mọi trang (kể cả của người chơi) cần biết chủ đề để trang trí nên đọc công khai; ghi qua admin/appearance.
+    if (resource === "appearance") {
+      if (!requireMethod(request, response, "GET")) {
+        return;
+      }
+      sendOk(
+        response,
+        await withDevFallback(
+          () => getAppearance(),
+          () => devGetAppearance(),
+        ),
+      );
+      return;
     }
 
     if (resource === "health") {

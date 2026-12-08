@@ -99,12 +99,21 @@ When you change repository behaviour or add a route, implement it in both files 
 - `public/templates/*.html` are standalone examples for writing questions; no code references them.
 - `public/assets/files/*` are harmless fake "malware" files that questions offer as downloads.
 
+### Seasonal themes
+
+- Admins pick a theme on the dashboard. It is saved by `PUT admin/appearance` and read publicly by `GET appearance`. The theme IDs and `normalizeAppearance` live in `src/types.ts`, shared with the server.
+- `AppearanceProvider` (`src/appearance.tsx`) sets `data-season="<id>"` on `<html>`. This works alongside the light/dark `data-theme`, so theme CSS needs rules for both modes. Admins can preview a theme on their own screen before saving.
+- Each theme's styles live in a block at the end of `src/styles.css`, keyed on `:root[data-season="..."]`. Animated effects (`src/components/SeasonalDecor.tsx`) render only when `effects` is on and respect `prefers-reduced-motion`.
+- Keep themes away from the red/green Phishing/An toàn answer colours.
+- To add a theme: add its ID to `SEASONAL_THEME_IDS`, add an entry to `SEASONAL_THEMES`, add a CSS block, and add a swatch class `.appearance-swatch-<id>`.
+
 ### Database notes
 
 - `prisma/schema.prisma` has no `url`; the connection URL is set in `prisma.config.ts`.
 - Enums are stored as lowercase database values. The app uses `"phishing" | "legitimate"` and converts with `toDbAnswer` / `fromDbAnswer`.
+- `AppSetting` (key/value JSON) stores site-wide settings that don't belong to the quiz. Currently only key `"appearance"` (seasonal theme + effects) uses it, so new settings of that kind need no migration.
 - Some schema parts exist but nothing uses them:
-  - the `QuestionHotspot`, `AuditLog` and `AppSetting` models (hotspots live in the HTML attributes instead)
+  - the `QuestionHotspot` and `AuditLog` models (hotspots live in the HTML attributes instead)
   - the `randomizeQuestions`, `randomizeAnswers` and `requireExplanation` columns on `QuizSetting`
 - A question that has answers can't be deleted, because foreign keys from the answer tables use `Restrict`. Deactivate it instead.
 - Deleting a participant also deletes their sessions and attempts (cascade).

@@ -1,8 +1,10 @@
 import { createHmac, pbkdf2Sync, randomBytes, timingSafeEqual } from "crypto";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { seedQuestions } from "../src/data.js";
+import { defaultAppearance, normalizeAppearance } from "../src/types.js";
 import type {
   AnswerOption,
+  Appearance,
   Attempt,
   AttemptAnswer,
   DifficultyLevel,
@@ -55,6 +57,7 @@ type DevState = {
   // Lịch sử đề của các lượt đã phát, mới nhất đứng đầu. Giữ riêng vì session bị xoá khi chốt bài.
   recentQuestionSets: string[][];
   admin: DevAdmin | null;
+  appearance: Appearance;
 };
 
 const globalForDevStore = globalThis as typeof globalThis & {
@@ -91,6 +94,7 @@ function getState() {
         updatedAt: new Date(0).toISOString(),
       },
       admin: null,
+      appearance: { ...defaultAppearance },
     };
   }
   return globalForDevStore.phishingQuizDevStore;
@@ -328,6 +332,16 @@ export async function devSaveQuizConfig(
     updatedAt: new Date().toISOString(),
   };
   return state.quizConfig;
+}
+
+export async function devGetAppearance() {
+  return getState().appearance;
+}
+
+export async function devSaveAppearance(input: Appearance) {
+  const state = getState();
+  state.appearance = normalizeAppearance(input);
+  return state.appearance;
 }
 
 export async function devGetActiveAnswerBreakdown() {
