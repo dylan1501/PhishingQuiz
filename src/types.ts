@@ -100,6 +100,95 @@ export function normalizeAppearance(value: unknown): Appearance {
   };
 }
 
+/** Video YouTube giới thiệu ở góc phải dưới trang chủ (lưu ở app_settings, key "introVideo"). */
+export type IntroVideo = {
+  /** Bật thì trang chủ hiện khung xem trước video. */
+  enabled: boolean;
+  /** Link YouTube admin dán vào (youtu.be, watch?v=, shorts, embed...). */
+  url: string;
+  /** Tiêu đề hiện dưới ảnh xem trước; rỗng thì dùng nhãn mặc định. */
+  title: string;
+};
+
+export const INTRO_VIDEO_URL_MAX = 300;
+export const INTRO_VIDEO_TITLE_MAX = 80;
+
+export const defaultIntroVideo: IntroVideo = {
+  enabled: true,
+  url: "https://youtu.be/p33OcLkKNEo",
+  title: "Hướng dẫn trải nghiệm",
+};
+
+/** Đọc giá trị bất kỳ (JSON trong DB, body request) thành IntroVideo, thiếu/sai kiểu thì dùng mặc định. */
+export function normalizeIntroVideo(value: unknown): IntroVideo {
+  const input = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  return {
+    enabled: typeof input.enabled === "boolean" ? input.enabled : defaultIntroVideo.enabled,
+    url: typeof input.url === "string" ? input.url.trim().slice(0, INTRO_VIDEO_URL_MAX) : defaultIntroVideo.url,
+    title:
+      typeof input.title === "string"
+        ? input.title.replace(/\s+/g, " ").trim().slice(0, INTRO_VIDEO_TITLE_MAX)
+        : defaultIntroVideo.title,
+  };
+}
+
+const youtubeIdPattern = /^[A-Za-z0-9_-]{11}$/;
+
+/** "90", "90s", "1m30s", "1h2m3s" → số giây; không đọc được thì 0. */
+function parseYoutubeStart(value: string | null) {
+  if (!value) {
+    return 0;
+  }
+  if (/^\d+$/.test(value)) {
+    return Number(value);
+  }
+  const match = value.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/i);
+  if (!match) {
+    return 0;
+  }
+  return Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0);
+}
+
+/**
+ * Lấy mã video (11 ký tự) và giây bắt đầu từ link YouTube. Nhận youtu.be/ID, youtube.com/watch?v=ID,
+ * /shorts/ID, /embed/ID, /live/ID (www., m., youtube-nocookie.com) hoặc chỉ mã video; còn lại trả về null.
+ * Trang chỉ nhúng theo mã đã kiểm tra này, không bao giờ nhúng nguyên link admin nhập.
+ */
+export function parseYoutubeUrl(input: string): { videoId: string; start: number } | null {
+  const raw = input.trim();
+  if (!raw) {
+    return null;
+  }
+  if (youtubeIdPattern.test(raw)) {
+    return { videoId: raw, start: 0 };
+  }
+  let url: URL;
+  try {
+    url = new URL(/^[a-z][a-z\d+.-]*:/i.test(raw) ? raw : `https://${raw}`);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    return null;
+  }
+  const host = url.hostname.toLowerCase().replace(/^(www|m)\./, "");
+  const segments = url.pathname.split("/").filter(Boolean);
+  let videoId: string | null = null;
+  if (host === "youtu.be") {
+    videoId = segments[0] ?? null;
+  } else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    if (segments[0] === "watch") {
+      videoId = url.searchParams.get("v");
+    } else if (["embed", "shorts", "live", "v"].includes(segments[0] ?? "")) {
+      videoId = segments[1] ?? null;
+    }
+  }
+  if (!videoId || !youtubeIdPattern.test(videoId)) {
+    return null;
+  }
+  return { videoId, start: parseYoutubeStart(url.searchParams.get("t") ?? url.searchParams.get("start")) };
+}
+
 /** Dữ liệu trả về khi khởi tạo hoặc tải một phiên làm bài. */
 export interface QuizSessionPayload {
   session: QuizSession;

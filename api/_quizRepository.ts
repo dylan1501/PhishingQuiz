@@ -1,11 +1,12 @@
 import { AnswerOption as DbAnswerOption, Prisma } from "@prisma/client";
 import { randomUUID } from "crypto";
 import { seedQuestions } from "../src/data.js";
-import { normalizeAppearance } from "../src/types.js";
+import { normalizeAppearance, normalizeIntroVideo } from "../src/types.js";
 import type {
   AnswerOption as ClientAnswerOption,
   Appearance,
   Attempt,
+  IntroVideo,
   Participant,
   QuizConfig,
   QuizQuestion,
@@ -453,6 +454,23 @@ export async function saveAppearance(input: Appearance): Promise<Appearance> {
     where: { key: appearanceSettingKey },
     update: { value },
     create: { key: appearanceSettingKey, value },
+  });
+  return value;
+}
+
+const introVideoSettingKey = "introVideo";
+
+export async function getIntroVideo(): Promise<IntroVideo> {
+  const setting = await getPrisma().appSetting.findUnique({ where: { key: introVideoSettingKey } });
+  return normalizeIntroVideo(setting?.value);
+}
+
+export async function saveIntroVideo(input: IntroVideo): Promise<IntroVideo> {
+  const value = normalizeIntroVideo(input);
+  await getPrisma().appSetting.upsert({
+    where: { key: introVideoSettingKey },
+    update: { value },
+    create: { key: introVideoSettingKey, value },
   });
   return value;
 }

@@ -3,6 +3,7 @@ import type {
   Appearance,
   Attempt,
   AttemptAnswer,
+  IntroVideo,
   Participant,
   QuizConfig,
   QuizQuestion,
@@ -223,6 +224,17 @@ export function saveAdminAppearance(appearance: Appearance) {
   return requestApi<Appearance>("admin/appearance", {
     method: "PUT",
     body: JSON.stringify(appearance),
+  });
+}
+
+export function getRemoteIntroVideo() {
+  return requestApi<IntroVideo>("intro-video");
+}
+
+export function saveAdminIntroVideo(introVideo: IntroVideo) {
+  return requestApi<IntroVideo>("admin/intro-video", {
+    method: "PUT",
+    body: JSON.stringify(introVideo),
   });
 }
 

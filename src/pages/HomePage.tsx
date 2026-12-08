@@ -1,12 +1,17 @@
+import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { useAppearance } from "../appearance";
+import { useIntroVideoCorner } from "../components/IntroVideo";
 
 export function HomePage() {
   const { appearance } = useAppearance();
   const christmas = appearance.theme === "christmas";
+  const heroRef = useRef<HTMLElement>(null);
+  // Video YouTube giới thiệu (admin bật/tắt): khung nổi ở góc phải dưới, hoặc nút cạnh CTA nếu không đủ chỗ.
+  const introVideo = useIntroVideoCorner(heroRef, appearance.theme);
 
   return (
-    <section className="hero hero-intro">
+    <section className="hero hero-intro" ref={heroRef}>
       <div className="hero-video-frame">
         <video
           className="hero-video"
@@ -37,7 +42,9 @@ export function HomePage() {
         <Link to="/quiz/start" className="button button-primary hero-cta">
           Bắt đầu thử thách
         </Link>
+        {introVideo.inline}
       </div>
+      {introVideo.overlay}
     </section>
   );
 }

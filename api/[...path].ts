@@ -1,6 +1,13 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import type { AnswerOption, QuizSessionPayload } from "../src/types.js";
-import { normalizeAppearance, SEASONAL_THEME_IDS } from "../src/types.js";
+import {
+  INTRO_VIDEO_TITLE_MAX,
+  INTRO_VIDEO_URL_MAX,
+  normalizeAppearance,
+  normalizeIntroVideo,
+  parseYoutubeUrl,
+  SEASONAL_THEME_IDS,
+} from "../src/types.js";
 import {
   clearAdminCookie,
   getAdminStatus,
@@ -21,6 +28,7 @@ import {
   devGetAdminStatus,
   devGetAppearance,
   devGetAttemptById,
+  devGetIntroVideo,
   devGetLeaderboard,
   devGetQuizConfig,
   devGetQuizSession,
@@ -30,6 +38,7 @@ import {
   devLoginAdmin,
   devRequireAdmin,
   devSaveAppearance,
+  devSaveIntroVideo,
   devSaveQuizConfig,
   devSaveSessionAnswer,
   devSetupAdmin,
@@ -53,6 +62,7 @@ import {
   getActiveAnswerBreakdown,
   getAppearance,
   getAttemptById,
+  getIntroVideo,
   getLeaderboard,
   getQuizConfig,
   getQuizSession,
@@ -60,6 +70,7 @@ import {
   listParticipants,
   listQuestions,
   saveAppearance,
+  saveIntroVideo,
   saveSessionAnswer,
   saveQuizConfig,
   startQuizForParticipant,
@@ -455,6 +466,50 @@ export default async function handler(request: VercelRequest, response: VercelRe
         return;
       }
 
+      if (resourceId === "intro-video") {
+        if (!requireMethod(request, response, "PUT")) {
+          return;
+        }
+        const body = readBody<{ enabled?: unknown; url?: unknown; title?: unknown }>(request);
+        if (
+          typeof body.enabled !== "boolean" ||
+          typeof body.url !== "string" ||
+          (body.title !== undefined && typeof body.title !== "string")
+        ) {
+          sendError(response, 400, "Dữ liệu video giới thiệu không hợp lệ.");
+          return;
+        }
+        if (body.url.trim().length > INTRO_VIDEO_URL_MAX) {
+          sendError(response, 400, `Link YouTube quá dài (tối đa ${INTRO_VIDEO_URL_MAX} ký tự).`);
+          return;
+        }
+        if (typeof body.title === "string" && body.title.trim().length > INTRO_VIDEO_TITLE_MAX) {
+          sendError(response, 400, `Tiêu đề quá dài (tối đa ${INTRO_VIDEO_TITLE_MAX} ký tự).`);
+          return;
+        }
+        const introVideo = normalizeIntroVideo({ ...body, title: body.title ?? "" });
+        if (introVideo.url && !parseYoutubeUrl(introVideo.url)) {
+          sendError(
+            response,
+            400,
+            "Link YouTube không hợp lệ. Hãy dán link dạng https://youtu.be/... hoặc https://www.youtube.com/watch?v=...",
+          );
+          return;
+        }
+        if (introVideo.enabled && !introVideo.url) {
+          sendError(response, 400, "Cần nhập link YouTube trước khi bật hiển thị video giới thiệu.");
+          return;
+        }
+        sendOk(
+          response,
+          await withDevFallback(
+            () => saveIntroVideo(introVideo),
+            () => devSaveIntroVideo(introVideo),
+          ),
+        );
+        return;
+      }
+
       if (resourceId === "attempts" && request.method === "DELETE") {
         sendOk(
           response,
@@ -488,6 +543,21 @@ export default async function handler(request: VercelRequest, response: VercelRe
         await withDevFallback(
           () => getAppearance(),
           () => devGetAppearance(),
+        ),
+      );
+      return;
+    }
+
+    // Trang chủ đọc công khai để hiện video giới thiệu; ghi qua admin/intro-video.
+    if (resource === "intro-video") {
+      if (!requireMethod(request, response, "GET")) {
+        return;
+      }
+      sendOk(
+        response,
+        await withDevFallback(
+          () => getIntroVideo(),
+          () => devGetIntroVideo(),
         ),
       );
       return;
