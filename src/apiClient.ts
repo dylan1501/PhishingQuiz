@@ -131,6 +131,14 @@ export function startRemoteQuizForTeam(team: string, fullName?: string, email?: 
   });
 }
 
+// Admin tắt chọn đội và không yêu cầu thông tin: server tự tạo "Người chơi N" (không đội) và mở phiên.
+export function startRemoteQuickQuiz() {
+  return requestApi<QuizSessionPayload>("quiz-sessions", {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+}
+
 // Tạo/cập nhật người tham gia và mở phiên trong một request; trả về luôn bộ câu hỏi.
 export function startRemoteQuiz(fullName: string, email: string, consent = true) {
   return requestApi<QuizSessionPayload>("quiz-sessions", {
@@ -191,10 +199,18 @@ export function saveRemoteQuizConfig(
   phishingCount: number,
   singleAttemptPerEmail: boolean,
   requireParticipantInfo: boolean = false,
+  requireTeamSelection?: boolean,
 ) {
   return requestApi<QuizConfig>("quiz-config", {
     method: "PUT",
-    body: JSON.stringify({ questionCount, passScore, phishingCount, singleAttemptPerEmail, requireParticipantInfo }),
+    body: JSON.stringify({
+      questionCount,
+      passScore,
+      phishingCount,
+      singleAttemptPerEmail,
+      requireParticipantInfo,
+      requireTeamSelection,
+    }),
   });
 }
 

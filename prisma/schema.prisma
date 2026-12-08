@@ -96,6 +96,7 @@ model QuizSetting {
   phishingCount         Int      @default(5) @map("phishing_count")
   singleAttemptPerEmail Boolean  @default(false) @map("single_attempt_per_email")
   requireParticipantInfo Boolean @default(false) @map("require_participant_info")
+  requireTeamSelection  Boolean  @default(true) @map("require_team_selection")
   randomizeQuestions    Boolean  @default(true) @map("randomize_questions")
   randomizeAnswers      Boolean  @default(false) @map("randomize_answers")
   requireExplanation    Boolean  @default(true) @map("require_explanation")

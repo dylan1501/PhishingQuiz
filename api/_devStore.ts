@@ -87,6 +87,7 @@ function getState() {
         phishingCount: 5,
         singleAttemptPerEmail: false,
         requireParticipantInfo: false,
+        requireTeamSelection: true,
         updatedAt: new Date(0).toISOString(),
       },
       admin: null,
@@ -308,6 +309,7 @@ export async function devSaveQuizConfig(
   phishingCount: number,
   singleAttemptPerEmail: boolean,
   requireParticipantInfo: boolean = false,
+  requireTeamSelection?: boolean,
 ) {
   const state = getState();
   const activeQuestionCount = Math.max(state.questions.filter((question) => question.active).length, 1);
@@ -322,6 +324,7 @@ export async function devSaveQuizConfig(
       : Math.min(Math.round(nextQuestionCount / 2), nextQuestionCount),
     singleAttemptPerEmail,
     requireParticipantInfo,
+    requireTeamSelection: requireTeamSelection ?? state.quizConfig.requireTeamSelection,
     updatedAt: new Date().toISOString(),
   };
   return state.quizConfig;
@@ -360,7 +363,7 @@ export async function devUpsertParticipant(input: {
   return participant;
 }
 
-export async function devCreateTeamParticipant(team: string) {
+export async function devCreateTeamParticipant(team: string | null) {
   const state = getState();
   const nextIndex =
     state.participants.reduce((max, participant) => {
@@ -379,7 +382,7 @@ export async function devCreateTeamParticipant(team: string) {
   return participant;
 }
 
-export async function devStartQuizForTeam(team: string) {
+export async function devStartQuizForTeam(team: string | null) {
   const participant = await devCreateTeamParticipant(team);
   return devStartQuizSession(participant.id);
 }

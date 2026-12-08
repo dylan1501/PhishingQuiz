@@ -111,6 +111,7 @@ function serializeQuizConfig(setting: {
   phishingCount: number;
   singleAttemptPerEmail: boolean;
   requireParticipantInfo: boolean;
+  requireTeamSelection: boolean;
   updatedAt: Date;
 }): QuizConfig {
   return {
@@ -119,6 +120,7 @@ function serializeQuizConfig(setting: {
     phishingCount: clampPhishingCount(setting.phishingCount, setting.questionCount),
     singleAttemptPerEmail: setting.singleAttemptPerEmail,
     requireParticipantInfo: setting.requireParticipantInfo,
+    requireTeamSelection: setting.requireTeamSelection,
     updatedAt: setting.updatedAt.toISOString(),
   };
 }
@@ -399,6 +401,8 @@ export async function saveQuizConfig(
   phishingCount: number,
   singleAttemptPerEmail: boolean,
   requireParticipantInfo: boolean = false,
+  // undefined = giữ nguyên giá trị đang lưu (client cũ không gửi trường này).
+  requireTeamSelection?: boolean,
 ): Promise<QuizConfig> {
   const prisma = getPrisma();
   const quiz = await ensureDefaultQuiz();
@@ -416,6 +420,7 @@ export async function saveQuizConfig(
       phishingCount: nextPhishingCount,
       singleAttemptPerEmail,
       requireParticipantInfo,
+      requireTeamSelection,
     },
     create: {
       quizId: quiz.id,
@@ -424,6 +429,7 @@ export async function saveQuizConfig(
       phishingCount: nextPhishingCount,
       singleAttemptPerEmail,
       requireParticipantInfo,
+      requireTeamSelection,
       randomizeQuestions: true,
       requireExplanation: true,
     },
@@ -695,8 +701,8 @@ type RawParticipant = {
 // Người chơi chỉ chọn đội; hệ thống tự đánh số "Người chơi N" tăng dần.
 // Số thứ tự và INSERT nằm trong CÙNG một câu lệnh nên không có khoảng hở giữa đọc và ghi;
 // nếu hai người vẫn trúng cùng số (READ COMMITTED) thì unique email chặn lại và ta thử lại,
-// mỗi lần thử đều tính lại số lớn nhất.
-export async function createTeamParticipant(team: string): Promise<Participant> {
+// mỗi lần thử đều tính lại số lớn nhất. `team = null` khi admin tắt bước chọn đội.
+export async function createTeamParticipant(team: string | null): Promise<Participant> {
   const prisma = getPrisma();
   for (let attempt = 0; attempt < 25; attempt += 1) {
     try {
@@ -705,7 +711,7 @@ export async function createTeamParticipant(team: string): Promise<Participant> 
         SELECT
           gen_random_uuid(),
           'Người chơi ' || next_index,
-          ${team},
+          CAST(${team} AS VARCHAR(80)),
           'nguoi-choi-' || next_index || '@phishingquiz.local',
           true,
           NOW(),
@@ -757,7 +763,7 @@ export async function createTeamParticipant(team: string): Promise<Participant> 
   return serializeParticipant(fallback);
 }
 
-export async function startQuizForTeam(team: string) {
+export async function startQuizForTeam(team: string | null) {
   const participant = await createTeamParticipant(team);
   return startQuizSession(participant.id);
 }

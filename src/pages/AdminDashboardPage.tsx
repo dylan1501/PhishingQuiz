@@ -62,6 +62,7 @@ export function AdminDashboardPage() {
     phishingCount: 5,
     singleAttemptPerEmail: false,
     requireParticipantInfo: false,
+    requireTeamSelection: true,
     updatedAt: new Date(0).toISOString(),
   });
   const [questionCountInput, setQuestionCountInput] = useState(String(quizConfig.questionCount));
@@ -69,6 +70,7 @@ export function AdminDashboardPage() {
   const [phishingCountInput, setPhishingCountInput] = useState(String(quizConfig.phishingCount));
   const [singleAttemptInput, setSingleAttemptInput] = useState(quizConfig.singleAttemptPerEmail);
   const [requireParticipantInfoInput, setRequireParticipantInfoInput] = useState(quizConfig.requireParticipantInfo);
+  const [requireTeamSelectionInput, setRequireTeamSelectionInput] = useState(quizConfig.requireTeamSelection);
   const [answerBreakdown, setAnswerBreakdown] = useState<AnswerBreakdown | null>(null);
   const [configMessage, setConfigMessage] = useState("");
   const [loadError, setLoadError] = useState("");
@@ -134,6 +136,7 @@ export function AdminDashboardPage() {
           setPhishingCountInput(String(remoteQuizConfig.phishingCount));
           setSingleAttemptInput(remoteQuizConfig.singleAttemptPerEmail);
           setRequireParticipantInfoInput(remoteQuizConfig.requireParticipantInfo);
+          setRequireTeamSelectionInput(remoteQuizConfig.requireTeamSelection);
           setAnswerBreakdown(remoteQuizConfig.answerBreakdown ?? null);
         }
       })
@@ -165,6 +168,7 @@ export function AdminDashboardPage() {
         parsedPhishingCount,
         singleAttemptInput,
         requireParticipantInfoInput,
+        requireTeamSelectionInput,
       );
       setQuizConfig(nextConfig);
       setQuestionCountInput(String(nextConfig.questionCount));
@@ -172,8 +176,9 @@ export function AdminDashboardPage() {
       setPhishingCountInput(String(nextConfig.phishingCount));
       setSingleAttemptInput(nextConfig.singleAttemptPerEmail);
       setRequireParticipantInfoInput(nextConfig.requireParticipantInfo);
+      setRequireTeamSelectionInput(nextConfig.requireTeamSelection);
       setConfigMessage(
-        `Đã lưu: ${nextConfig.questionCount} câu mỗi lượt (${nextConfig.phishingCount} Phishing / ${nextConfig.questionCount - nextConfig.phishingCount} An toàn), cần đúng ít nhất ${nextConfig.passScore} câu. Mỗi email 1 lần: ${nextConfig.singleAttemptPerEmail ? "bật" : "tắt"}. Yêu cầu thông tin người tham gia: ${nextConfig.requireParticipantInfo ? "bật" : "tắt"}.`,
+        `Đã lưu: ${nextConfig.questionCount} câu mỗi lượt (${nextConfig.phishingCount} Phishing / ${nextConfig.questionCount - nextConfig.phishingCount} An toàn), cần đúng ít nhất ${nextConfig.passScore} câu. Mỗi email 1 lần: ${nextConfig.singleAttemptPerEmail ? "bật" : "tắt"}. Chọn đội liên minh: ${nextConfig.requireTeamSelection ? "bật" : "tắt"}. Yêu cầu thông tin người tham gia: ${nextConfig.requireParticipantInfo ? "bật" : "tắt"}.`,
       );
     } catch (error) {
       setConfigMessage(error instanceof Error ? error.message : "Không lưu được cấu hình bài thi.");
@@ -262,6 +267,17 @@ export function AdminDashboardPage() {
           <label className="admin-check-row config-toggle">
             <input
               type="checkbox"
+              checked={requireTeamSelectionInput}
+              onChange={(event) => {
+                setRequireTeamSelectionInput(event.target.checked);
+                setConfigMessage("");
+              }}
+            />
+            <span>Người chơi chọn đội liên minh trước khi vào bài</span>
+          </label>
+          <label className="admin-check-row config-toggle">
+            <input
+              type="checkbox"
               checked={requireParticipantInfoInput}
               onChange={(event) => {
                 setRequireParticipantInfoInput(event.target.checked);
@@ -290,6 +306,14 @@ export function AdminDashboardPage() {
                 Ngân hàng không đủ câu cho tỉ lệ này — phần thiếu sẽ được bù bằng loại câu còn lại.
               </span>
             )}
+          {!requireTeamSelectionInput && (
+            <span className="quiz-config-message quiz-config-warning">
+              {requireParticipantInfoInput
+                ? "Tắt chọn đội: người chơi chỉ điền tên, email rồi vào bài."
+                : "Tắt chọn đội: bấm “Bắt đầu thử thách” là vào bài ngay."}{" "}
+              Lượt thi không có đội sẽ không được tính trên bảng xếp hạng đội.
+            </span>
+          )}
           {configMessage && <span className="quiz-config-message">{configMessage}</span>}
         </form>
       </div>

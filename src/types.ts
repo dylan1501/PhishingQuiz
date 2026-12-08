@@ -72,6 +72,8 @@ export interface QuizConfig {
   singleAttemptPerEmail: boolean;
   /** Bắt buộc người chơi điền email và thông tin cá nhân. */
   requireParticipantInfo: boolean;
+  /** Bắt buộc người chơi chọn đội liên minh; tắt (và không yêu cầu thông tin) thì vào bài ngay. */
+  requireTeamSelection: boolean;
   updatedAt: string;
 }
 

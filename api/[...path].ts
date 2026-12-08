@@ -548,6 +548,32 @@ export default async function handler(request: VercelRequest, response: VercelRe
         return;
       }
 
+      // Admin tắt bước chọn đội và không yêu cầu thông tin cá nhân: vào bài ngay với "Người chơi N"
+      // không thuộc đội nào. Kiểm tra lại cấu hình ở server để không bỏ qua được bước chọn đội bằng request tay.
+      const hasParticipantInfo = Boolean(body.fullName?.trim() || body.email?.trim());
+      if (!body.participantId && !hasParticipantInfo) {
+        const config = await withDevFallback(
+          () => getQuizConfig(),
+          () => devGetQuizConfig(),
+        );
+        if (config.requireTeamSelection) {
+          sendError(response, 400, "Vui lòng chọn đội liên minh.");
+          return;
+        }
+        if (config.requireParticipantInfo) {
+          sendError(response, 400, "Vui lòng nhập tên và email.");
+          return;
+        }
+        sendCreated(
+          response,
+          await withDevFallback(
+            () => startQuizForTeam(null),
+            () => devStartQuizForTeam(null),
+          ),
+        );
+        return;
+      }
+
       // Đường nhanh: gửi thẳng thông tin người tham gia → 1 request tạo participant + mở phiên.
       if (!body.participantId) {
         if (!body.fullName || body.fullName.trim().length < 2) {
@@ -723,9 +749,13 @@ export default async function handler(request: VercelRequest, response: VercelRe
         phishingCount?: number;
         singleAttemptPerEmail?: boolean;
         requireParticipantInfo?: boolean;
+        requireTeamSelection?: boolean;
       }>(request);
       const singleAttemptPerEmail = Boolean(body.singleAttemptPerEmail);
       const requireParticipantInfo = Boolean(body.requireParticipantInfo);
+      // Không gửi trường này thì giữ nguyên cấu hình hiện tại (mặc định là bật chọn đội).
+      const requireTeamSelection =
+        typeof body.requireTeamSelection === "boolean" ? body.requireTeamSelection : undefined;
       sendOk(
         response,
         await withDevFallback(
@@ -736,6 +766,7 @@ export default async function handler(request: VercelRequest, response: VercelRe
               Number(body.phishingCount),
               singleAttemptPerEmail,
               requireParticipantInfo,
+              requireTeamSelection,
             ),
           () =>
             devSaveQuizConfig(
@@ -744,6 +775,7 @@ export default async function handler(request: VercelRequest, response: VercelRe
               Number(body.phishingCount),
               singleAttemptPerEmail,
               requireParticipantInfo,
+              requireTeamSelection,
             ),
         ),
       );
